@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F2E7" />
+  <title>FITLAB — AI Wardrobe & Outfit Lab</title>
+  <meta name="description" content="Free, unlimited Apple Liquid Glass wardrobe app with client-side background removal, freeform outfit Lab canvas, monthly calendar planner, and Sanzo Wada's 348 colour harmonies." />
+  <link rel="icon" type="image/svg+xml" href="/public/assets/favicon.svg" />
+  <link rel="preload" as="image" href="/public/assets/sample-upload.jpg" />
+  <link rel="preload" as="image" href="/public/assets/cutouts/mannequin-neutral.png" />
+  <link rel="preload" as="image" href="/public/assets/cutouts/mannequin-male.png" />
+  <link rel="preload" as="image" href="/public/assets/cutouts/mannequin-female.png" />
+  <link rel="preload" as="image" href="/public/assets/add/jacket.jpg" />
+  <link rel="preload" as="image" href="/public/assets/add/shirt.jpg" />
+  <link rel="preload" as="image" href="/public/assets/add/trousers.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Courier+Prime:wght@400;700&family=DM+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/src/styles/main.css?v=32" />
+</head>
+<body>
+  <!-- Self-contained SVG Optical Refraction Filters for fixed Liquid Glass chrome (blur+saturate+lift inside SVG so Chromium keeps url(#id)) -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+    <defs>
+      <filter id="dock-liquid-lens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.015" numOctaves="1" seed="11" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="4.5" result="soft" />
+        <feDisplacementMap in="SourceGraphic" in2="soft" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="bent" />
+        <feGaussianBlur in="bent" stdDeviation="9" edgeMode="duplicate" result="frost" />
+        <feColorMatrix in="frost" type="saturate" values="1.85" result="sat" />
+        <feComponentTransfer in="sat">
+          <feFuncR type="linear" slope="1.03" />
+          <feFuncG type="linear" slope="1.03" />
+          <feFuncB type="linear" slope="1.03" />
+        </feComponentTransfer>
+      </filter>
+      <filter id="glass-refract" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.015" numOctaves="1" seed="11" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="4.5" result="soft" />
+        <feDisplacementMap in="SourceGraphic" in2="soft" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="bent" />
+        <feGaussianBlur in="bent" stdDeviation="9" edgeMode="duplicate" result="frost" />
+        <feColorMatrix in="frost" type="saturate" values="1.85" result="sat" />
+        <feComponentTransfer in="sat">
+          <feFuncR type="linear" slope="1.03" />
+          <feFuncG type="linear" slope="1.03" />
+          <feFuncB type="linear" slope="1.03" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Ambient luminous backdrop for Liquid Glass depth -->
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <!-- App Launch Boot Screen (Erlenmeyer Flask + Measuring Tape · tap anywhere to skip) -->
+  <div class="app-splash" id="app-splash" role="status" aria-live="polite" aria-label="Opening FITLAB">
+    <div class="splash-inner">
+      <div id="fitlab-splash-card" class="splash-card-slot"></div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div class="app-shell" id="app-shell">
+
+    <!-- ================================================================
+         VIEW 1: HOME (Wardrobe / Lab shortcut / Fits)
+         ================================================================ -->
+    <section class="app-view active" id="view-home" aria-label="Home Wardrobe">
+      <!-- Sub-panel: Wardrobe -->
+      <div class="home-panel active" id="home-wardrobe">
+        <div class="atelier-home-head" aria-hidden="true">
+          <p class="atelier-eyebrow">FITLAB ATELIER · WARDROBE</p>
+          <h1 class="atelier-hero">Your wardrobe, <em>on the rail.</em></h1>
+        </div>
+        <div class="kpi-chrome-rod" aria-hidden="true"></div>
+        <div class="kpi-strip" id="home-kpis">
+          <button type="button" class="kpi-card kpi-peach" data-action-open="add">
+            <span class="kpi-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+            </span>
+            <strong id="kpi-items">0</strong>
+            <small>Items</small>
+          </button>
+          <button type="button" class="kpi-card kpi-lime" data-home-jump="fits">
+            <span class="kpi-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </span>
+            <strong id="kpi-outfits">0</strong>
+            <small>Outfits</small>
+          </button>
+          <button type="button" class="kpi-card kpi-sky" data-nav="calendar">
+            <span class="kpi-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </span>
+            <strong id="kpi-planned">0</strong>
+            <small>Planned</small>
+          </button>
+          <button type="button" class="kpi-card kpi-pink" data-nav="lab">
+            <span class="kpi-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+            </span>
+            <strong id="kpi-combos">0</strong>
+            <small>Possibilities</small>
+          </button>
+        </div>
+
+        <!-- 2-Column Category Shelves -->
+        <div class="shelves-grid" id="shelves-grid"></div>
+      </div>
+
+      <!-- Sub-panel: Fits -->
+      <div class="home-panel" id="home-fits">
+        <button type="button" class="fits-back-btn" data-home-tab="wardrobe" aria-label="Back to Wardrobe">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          <span>Wardrobe</span>
+        </button>
+        <div class="panel-head-row">
+          <div>
+            <h2>Saved Fits</h2>
+            <p class="muted-sm">Unlimited looks saved privately on your device.</p>
+          </div>
+          <button type="button" class="btn-glass-pill" data-nav="lab">+ Style in Lab</button>
+        </div>
+        <div class="fits-grid" id="fits-grid"></div>
+      </div>
+
+      <!-- Expandable Floating Radial Action Cluster (Home) -->
+      <div class="fab-cluster" id="home-fab-cluster">
+        <button type="button" class="fab-mini fab-purple" id="home-fab-scan" title="Scan & Remove BG" aria-label="Scan and remove background">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M4 16v2a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v2M16 20h2a2 2 0 0 0 2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button type="button" class="fab-mini fab-sparkle" id="home-fab-ai" title="AI Style Outfit" aria-label="AI style outfit">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/></svg>
+        </button>
+        <button type="button" class="fab-main" id="home-fab-add" aria-label="Add clothing piece">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 2: LAB (Full-Screen Interactive Outfit Canvas)
+         ================================================================ -->
+    <section class="app-view" id="view-lab" aria-label="Outfit Lab">
+      <header class="top-tabs">
+        <button type="button" class="top-tab" data-lab-tab="find">Find</button>
+        <button type="button" class="top-tab active" data-lab-tab="canvas">Lab</button>
+        <button type="button" class="top-tab" data-lab-tab="explore">Explore</button>
+      </header>
+
+      <!-- Lab Sub-panel: Find -->
+      <div class="lab-sub" id="lab-sub-find">
+        <div class="search-bar-glass">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" id="lab-find-search" placeholder="Search your closet to drop in Lab…" aria-label="Search wardrobe" />
+        </div>
+        <div class="pill-filter-row" id="lab-find-chips">
+          <button type="button" class="fchip active" data-cat="all">All</button>
+          <button type="button" class="fchip" data-cat="outerwear">Jackets</button>
+          <button type="button" class="fchip" data-cat="top">Tops</button>
+          <button type="button" class="fchip" data-cat="bottom">Bottoms</button>
+          <button type="button" class="fchip" data-cat="footwear">Shoes</button>
+          <button type="button" class="fchip" data-cat="accessory">Accessories</button>
+        </div>
+        <div class="find-grid" id="lab-find-grid"></div>
+      </div>
+
+      <!-- Lab Sub-panel: Interactive Freeform Canvas -->
+      <div class="lab-sub active" id="lab-sub-canvas">
+        <div class="lab-canvas-stage" id="lab-canvas-stage">
+          <!-- Top-Left Personalized Studio Mannequin Anchor (tap to launch AI Try-On) -->
+          <button type="button" class="lab-avatar-anchor" id="lab-avatar-anchor" title="Tap mannequin to run AI Try-On" aria-label="Tap mannequin to run AI Try-On">
+            <img id="lab-avatar-img" src="/public/assets/cutouts/mannequin-neutral.png" alt="FITLAB studio mannequin" draggable="false" />
+            <span class="mannequin-pill" id="lab-mannequin-pill">Try On</span>
+          </button>
+
+          <!-- Top-Right Circular Liquid Glass Action Toolbar (all distinct actions) -->
+          <div class="lab-top-tools">
+            <button type="button" class="glass-circle" id="lab-btn-export" title="Share lookbook" aria-label="Share lookbook">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
+            </button>
+            <button type="button" class="glass-circle accent-tint" id="lab-btn-ai" title="AI Auto-Style &amp; Try On" aria-label="AI Auto-Style and Try On">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3z"/><path d="M19 16l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z"/></svg>
+            </button>
+            <button type="button" class="glass-circle rose-tint" id="lab-btn-model" title="Cycle figure: Mannequin / Your Body / Hidden" aria-label="Cycle mannequin display mode">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5.5" r="2.5"/><path d="M5 9.5h14M12 9.5V15m0 0-3 6m3-6 3 6"/></svg>
+            </button>
+            <button type="button" class="glass-circle lilac-tint" id="lab-btn-save" title="Save fit to lookbook" aria-label="Save fit">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            </button>
+            <button type="button" class="glass-circle sky-tint" id="lab-btn-schedule" title="Schedule on calendar" aria-label="Schedule on calendar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </button>
+          </div>
+
+          <!-- Right Precision Harmony Arc Gauge -->
+          <button type="button" class="harmony-arc-btn" id="lab-score-btn" title="View Harmony Score breakdown" aria-label="View Harmony Score breakdown">
+            <svg viewBox="0 0 100 58" width="76" height="44" aria-hidden="true">
+              <defs>
+                <linearGradient id="lab-harmony-grad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="var(--accent, #4353d9)"/>
+                  <stop offset="55%" stop-color="#6b7bff"/>
+                  <stop offset="100%" stop-color="#2ea8c6"/>
+                </linearGradient>
+              </defs>
+              <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="5.5" stroke-linecap="round"/>
+              <path id="harmony-arc-progress" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="url(#lab-harmony-grad)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="125.66"/>
+            </svg>
+            <span class="harmony-arc-val" id="lab-score-val">--</span>
+          </button>
+
+          <!-- Hanger Tray Toggle -->
+          <button type="button" class="hanger-btn" id="lab-tray-toggle" title="Open closet tray" aria-label="Open closet tray">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6a2 2 0 1 1 2 2c0 1.2-2 1.8-2 3"/><path d="M12 11 3.5 17a1.5 1.5 0 0 0 .9 2.7h15.2a1.5 1.5 0 0 0 .9-2.7L12 11z"/></svg>
+          </button>
+
+          <!-- Empty State Hint -->
+          <div class="lab-empty-hint" id="lab-empty-hint">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="currentColor" opacity="0.55" aria-hidden="true">
+              <polygon points="18,4 26,17 10,17"/>
+              <rect x="7" y="21" width="9" height="9" rx="2"/>
+              <circle cx="24" cy="25.5" r="5"/>
+            </svg>
+            <p>Drop items or tap <strong>✦</strong> to style</p>
+          </div>
+
+          <!-- Draggable Freeform Garment Cutouts Container -->
+          <div class="lab-items-layer" id="lab-items-layer"></div>
+
+          <!-- Bottom-Center Trash Button / Drop Zone (click to delete selected or clear) -->
+          <button type="button" class="lab-trash-zone" id="lab-trash-zone" title="Delete selected piece or clear Lab" aria-label="Delete selected piece or clear Lab">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+          </button>
+
+          <!-- Bottom-Left Canvas Utility Stack -->
+          <div class="lab-bottom-left">
+            <div class="lab-bl-row">
+              <button type="button" class="lab-sq-btn active" id="lab-btn-arrange" title="Cycle layout: Flatlay / Stack / Collage" aria-label="Cycle canvas layout">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+              </button>
+              <button type="button" class="lab-sq-btn round-sm" id="lab-btn-lock" title="Lock current pieces on shuffle" aria-label="Lock current pieces">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              </button>
+            </div>
+            <button type="button" class="lab-swatch-bar" id="lab-swatch-bar" title="View active Sanzo Wada harmony" aria-label="View active Sanzo Wada harmony"></button>
+            <button type="button" class="lab-sq-btn" id="lab-btn-download" title="Download lookbook PNG" aria-label="Download lookbook PNG">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            </button>
+          </div>
+
+          <!-- Bottom-Right Floating Action Stack -->
+          <div class="lab-bottom-right">
+            <button type="button" class="glass-fab-sm" id="lab-btn-palette" title="Pick Sanzo Wada 348 palette" aria-label="Pick Sanzo Wada palette">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="16" rx="1.5"/><path d="M9 7l7-2 4 14-7 2"/></svg>
+            </button>
+            <button type="button" class="glass-fab-sm" id="lab-btn-shuffle" title="Quick shuffle outfit" aria-label="Quick shuffle outfit">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+            </button>
+            <div class="lab-fab-pair">
+              <button type="button" class="glass-fab-sm" id="lab-btn-colour-sheet" title="Match closet by colour" aria-label="Match closet by colour">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20c1.4 0 2.5-1.1 2.5-2.5 0-.6-.2-1.2-.6-1.6-.4-.4-.6-.9-.6-1.4 0-1.1.9-2 2-2h2.4c3 0 5.3-2.5 5.3-5.5C23 5 18 2 12 2zm-5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
+              </button>
+              <button type="button" class="glass-fab-sm" id="lab-btn-prompt" title="Ask AI stylist (mood &amp; weather)" aria-label="Ask AI stylist">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5"/></svg>
+              </button>
+            </div>
+            <button type="button" class="glass-fab-lg" id="lab-btn-add" title="Add garment with BG remover" aria-label="Add garment with background remover">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+
+          <!-- Full-Screen In-Lab Try-On Stage (replaces separate modal completely) -->
+          <div class="lab-tryon-stage" id="lab-tryon-stage" hidden>
+            <button type="button" class="glass-circle sm lab-tryon-close" id="lab-tryon-close" aria-label="Back to Lab">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+
+            <div class="lab-tryon-figure-wrap">
+              <img id="lab-tryon-img" class="lab-tryon-img" alt="Try-on look" />
+              <div class="lab-tryon-frame" aria-hidden="true">
+                <span class="lab-tryon-corner tl"></span>
+                <span class="lab-tryon-corner tr"></span>
+                <span class="lab-tryon-corner bl"></span>
+                <span class="lab-tryon-corner br"></span>
+              </div>
+              <div class="lab-tryon-beam" id="lab-tryon-beam" hidden></div>
+            </div>
+
+            <div class="lab-tryon-status" id="lab-tryon-status" hidden>
+              <div class="lab-tryon-status-row">
+                <span class="lab-tryon-dot" aria-hidden="true"></span>
+                <span class="lab-tryon-status-text" id="lab-tryon-status-text">Preparing your look…</span>
+                <span class="lab-tryon-timer" id="lab-tryon-timer">0s</span>
+              </div>
+              <div class="lab-tryon-bar">
+                <div class="lab-tryon-bar-fill" id="lab-tryon-bar-fill"></div>
+              </div>
+            </div>
+
+            <div class="lab-tryon-error" id="lab-tryon-error" hidden>
+              <span id="lab-tryon-error-text">Couldn't create look right now</span>
+              <div class="lab-tryon-error-btns">
+                <button type="button" class="btn-primary-pill" id="lab-tryon-retry">Try Again</button>
+                <button type="button" class="btn-glass-pill" id="lab-tryon-instant">Instant Preview</button>
+              </div>
+            </div>
+
+            <div class="lab-tryon-dock" id="lab-tryon-dock" hidden>
+              <button type="button" class="lab-tryon-pill-btn" id="lab-tryon-toggle-before">Before</button>
+              <button type="button" class="lab-tryon-pill-btn" id="lab-tryon-toggle-mode" hidden>My Body</button>
+              <button type="button" class="lab-tryon-pill-btn is-primary" id="lab-tryon-save">Save</button>
+              <button type="button" class="lab-tryon-icon-btn" id="lab-tryon-regen" title="Re-style look" aria-label="Re-style look">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              </button>
+              <button type="button" class="lab-tryon-icon-btn" id="lab-tryon-download" title="Download image" aria-label="Download image">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lab Sub-panel: Explore (Curated Palettes & Starter Combos) -->
+      <div class="lab-sub" id="lab-sub-explore">
+        <div class="panel-head-row">
+          <div>
+            <h2>Sanzo Wada Curated Palettes</h2>
+            <p class="muted-sm">Tap any harmony to dress your Lab canvas with clothes you own.</p>
+          </div>
+        </div>
+        <div class="palette-grid" id="lab-explore-palettes"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 3: CALENDAR (Full-Month Sky-Glass Planner)
+         ================================================================ -->
+    <section class="app-view" id="view-calendar" aria-label="Outfit Calendar">
+      <header class="cal-hero-header">
+        <div class="cal-hero-top">
+          <div class="cal-year-group">
+            <button type="button" class="cal-round-btn" id="cal-prev" aria-label="Previous month">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button type="button" class="cal-year-label" id="cal-year-btn">2026</button>
+            <button type="button" class="cal-round-btn" id="cal-next" aria-label="Next month">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <div class="cal-tool-pill liquid-glass">
+            <button type="button" id="cal-btn-assign-today" title="Assign current Lab look to today" aria-label="Assign current Lab look to today">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="16" height="16" rx="3"/><path d="M16 2v4M8 2v4M3 10h16M15 15h4M17 13v4"/></svg>
+            </button>
+            <button type="button" id="cal-btn-today" title="Jump to today" aria-label="Jump to today">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+            </button>
+            <button type="button" id="cal-btn-search" title="Search planned looks" aria-label="Search planned looks">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            </button>
+            <button type="button" id="cal-btn-add" title="Add clothing piece" aria-label="Add clothing piece">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <h1 class="cal-month-title" id="cal-month-title">December</h1>
+
+        <div class="atelier-cal-tape" aria-hidden="true"></div>
+
+        <div class="cal-weekdays" aria-hidden="true">
+          <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+        </div>
+      </header>
+
+      <div class="cal-grid-wrap">
+        <div class="cal-search-bar" id="cal-search-bar" hidden>
+          <input type="search" id="cal-search-input" placeholder="Filter planned looks…" />
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 4: WORLD (All 159 Sanzo Wada Colours & 348 Palettes)
+         ================================================================ -->
+    <section class="app-view" id="view-world" aria-label="Sanzo Wada Colour World">
+      <header class="world-header">
+        <h1>Colour World</h1>
+        <p class="muted-sm">All 159 named hues &amp; 348 palettes from Sanzo Wada (1933).</p>
+        <div class="search-bar-glass" style="margin-top:12px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" id="wada-search" placeholder="Search 159 colours or palettes…" aria-label="Search Sanzo Wada colours" />
+        </div>
+        <div class="pill-filter-row" id="wada-mood-filters">
+          <button type="button" class="fchip active" data-mood="all">All 348</button>
+          <button type="button" class="fchip" data-mood="2">2-Col</button>
+          <button type="button" class="fchip" data-mood="3">3-Col</button>
+          <button type="button" class="fchip" data-mood="4">4-Col</button>
+          <button type="button" class="fchip" data-mood="Quiet Neutral">Quiet</button>
+          <button type="button" class="fchip" data-mood="Airy Pastel">Airy</button>
+          <button type="button" class="fchip" data-mood="Warm Earth">Earth</button>
+          <button type="button" class="fchip" data-mood="Cool Mineral">Mineral</button>
+        </div>
+      </header>
+      <div class="palette-grid" id="wada-library" style="padding:0 16px 120px"></div>
+      <div style="text-align:center;margin:-90px 0 120px">
+        <button type="button" class="btn-glass-pill" id="wada-load-more">Show more</button>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         VIEW 5: YOU (Profile, Liquid Glass Theme, Backup & Free Settings)
+         ================================================================ -->
+    <section class="app-view" id="view-you" aria-label="Profile and Settings">
+      <div class="you-wrap">
+        <div class="you-hero liquid-glass">
+          <div class="you-avatar-ring">
+            <img src="/public/assets/cutouts/mannequin-neutral.png" alt="My mannequin avatar" id="you-avatar-img" />
+            <span class="ring-badge badge-top" id="you-badge-items">0</span>
+            <span class="ring-badge badge-bot" id="you-badge-planned">0</span>
+          </div>
+          <div>
+            <h1>Your Closet</h1>
+            <p class="muted-sm">100% Free Forever · Stored privately on this device</p>
+          </div>
+        </div>
+
+        <div class="kpi-strip" style="padding:0">
+          <div class="kpi-card kpi-peach"><strong id="you-stat-items">0</strong><small>Items</small></div>
+          <div class="kpi-card kpi-lime"><strong id="you-stat-fits">0</strong><small>Saved Fits</small></div>
+          <div class="kpi-card kpi-sky"><strong id="you-stat-cpw">$0.00</strong><small>Avg / Wear</small></div>
+          <div class="kpi-card kpi-pink"><strong id="you-stat-likes">0</strong><small>Taste Likes</small></div>
+        </div>
+
+        <!-- My Mannequin & AI Face/Body Scan Card -->
+        <div class="persona-card liquid-glass" id="you-persona-card">
+          <div class="persona-head">
+            <div class="persona-preview-box">
+              <img src="/public/assets/cutouts/mannequin-neutral.png" alt="Studio mannequin preview" id="you-mannequin-preview" />
+            </div>
+            <div class="persona-copy">
+              <strong>My Mannequin &amp; AI Body Scan</strong>
+              <p class="muted-sm">Scan your face &amp; full body privately on-device. AI extracts your face, hands, feet &amp; proportions for Lab Try-On.</p>
+              <div class="persona-btn-row">
+                <button type="button" class="btn-primary-pill sm-pill" id="you-scan-face-btn">Take Face Photo</button>
+                <button type="button" class="btn-glass-pill accent-outline" id="you-scan-body-btn">Full-Body AI Scan</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="persona-style-row">
+            <span class="muted-sm" style="font-weight:700">Silhouette:</span>
+            <div class="pill-inline-group">
+              <button type="button" class="fchip active" data-mannequin-style="neutral">Neutral</button>
+              <button type="button" class="fchip" data-mannequin-style="male">Male</button>
+              <button type="button" class="fchip" data-mannequin-style="female">Female</button>
+            </div>
+          </div>
+
+          <div class="persona-metrics" id="you-body-metrics">
+            <div class="metric-chip"><small>Height</small><strong id="stat-height">170 cm</strong></div>
+            <div class="metric-chip"><small>Est. Weight</small><strong id="stat-weight">61–71 kg</strong></div>
+            <div class="metric-chip"><small>Build</small><strong id="stat-build">Balanced</strong></div>
+            <div class="metric-chip"><small>S / W / H</small><strong id="stat-swh">43/77/94</strong></div>
+          </div>
+
+          <div class="persona-foot-row">
+            <span class="muted-sm" id="you-scan-status">Default studio mannequin (tap Scan to add your face, hands &amp; feet)</span>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="fchip" id="you-edit-stats-btn">Edit</button>
+              <button type="button" class="fchip danger-text" id="you-reset-persona-btn">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card liquid-glass">
+          <div class="setting-row">
+            <div>
+              <strong>Glass Appearance</strong>
+              <div class="muted-sm">Switch between Light Pearl &amp; Dark Obsidian Liquid Glass</div>
+            </div>
+            <button type="button" class="btn-glass-pill" id="you-theme-toggle">Dark Mode</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Export Closet Backup</strong>
+              <div class="muted-sm">Download all items, saved fits &amp; calendar as JSON</div>
+            </div>
+            <button type="button" class="btn-glass-pill" id="you-export-json">Export JSON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Clear Closet Data</strong>
+              <div class="muted-sm">Remove all uploaded items, saved fits &amp; calendar entries</div>
+            </div>
+            <button type="button" class="btn-glass-pill danger-text" id="you-reset">Clear</button>
+          </div>
+        </div>
+
+        <p class="muted-sm" style="text-align:center;margin-top:16px">
+          FITLAB · Colour harmonies from Sanzo Wada (1933), <em>A Dictionary of Colour Combinations</em> (MIT).
+        </p>
+      </div>
+    </section>
+
+  </div><!-- /.app-shell -->
+
+  <!-- Global Interactive Vertical Tailor-Ruler Scrollbar -->
+  <div id="vertical-scroll-ruler" class="atelier-vruler" role="scrollbar" aria-orientation="vertical" aria-label="Page scroll ruler" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+    <div class="atelier-vruler-ticks" aria-hidden="true"></div>
+    <div id="vruler-thumb" class="atelier-vruler-thumb" aria-hidden="true"></div>
+  </div>
+
+  <!-- ================================================================
+       FLOATING APPLE LIQUID GLASS BOTTOM NAVIGATION BAR
+       ================================================================ -->
+  <nav class="bottom-nav liquid-glass liquid-lens-edge" aria-label="Main navigation" id="bottom-nav">
+    <div class="pinked-top dock-pinked" aria-hidden="true"></div>
+    <div class="dock-stitch" aria-hidden="true"></div>
+    <span id="dock-traveller" class="dock-traveller" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20"><circle cx="10" cy="10" r="9" fill="currentColor"/><circle cx="10" cy="10" r="6.2" fill="none" stroke="var(--dock-hole,#fff)" stroke-opacity="0.48" stroke-width="0.9"/><circle cx="7.6" cy="7.6" r="1.15" fill="var(--dock-hole,#fff)"/><circle cx="12.4" cy="7.6" r="1.15" fill="var(--dock-hole,#fff)"/><circle cx="7.6" cy="12.4" r="1.15" fill="var(--dock-hole,#fff)"/><circle cx="12.4" cy="12.4" r="1.15" fill="var(--dock-hole,#fff)"/></svg></span>
+    <button type="button" class="bnav-btn active" data-nav="home" aria-current="page">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H4.5A1.5 1.5 0 0 1 3 20z"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" class="bnav-btn" data-nav="lab">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v5.2L4.6 18.2A2 2 0 0 0 6.4 21h11.2a2 2 0 0 0 1.8-2.8L14 8.2V3"/><path d="M7.2 15h9.6"/></svg>
+      <span>Lab</span>
+    </button>
+    <button type="button" class="bnav-btn" data-nav="calendar">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 9.5h18"/><circle cx="8.5" cy="14.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="15.5" cy="14.5" r="0.9" fill="currentColor" stroke="none"/></svg>
+      <span>Calendar</span>
+    </button>
+    <button type="button" class="bnav-btn" data-nav="world">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+      <span>World</span>
+    </button>
+    <button type="button" class="bnav-btn bnav-you" data-nav="you">
+      <span class="bnav-avatar-wrap">
+        <img src="/public/assets/cutouts/mannequin-neutral.png" alt="" id="bnav-avatar-img" />
+        <span class="mini-dot-badge dot-top" id="bnav-count-items">0</span>
+        <span class="mini-dot-badge dot-bot" id="bnav-count-fits">0</span>
+      </span>
+      <span>You</span>
+    </button>
+  </nav>
+
+  <!-- ================================================================
+       ADD TO CLOSET SHEET (Exact Lovable /add Design + Real Pickers)
+       ================================================================ -->
+  <div class="fla-backdrop" id="add-picker-modal" hidden>
+    <section class="fla-sheet" id="add-picker-sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+      <div class="fla-handle" aria-hidden="true"></div>
+      <div class="fla-head">
+        <div>
+          <h2 class="fla-title" id="picker-title">Add to closet</h2>
+          <p class="fla-subtitle">One piece per photo. Pick how you'd like to bring it in.</p>
+        </div>
+        <button type="button" class="fla-close" id="picker-close" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="fla-grid">
+        <label class="fla-card fla-card-camera">
+          <input type="file" id="add-camera-input" accept="image/*" capture="environment" hidden />
+          <div class="fla-cam-preview">
+            <img src="/public/assets/add/jacket.jpg" alt="A denim jacket laid flat" width="640" height="640" />
+            <span class="fla-vf tl" aria-hidden="true"></span>
+            <span class="fla-vf tr" aria-hidden="true"></span>
+            <span class="fla-vf bl" aria-hidden="true"></span>
+            <span class="fla-vf br" aria-hidden="true"></span>
+            <span class="fla-shutter" aria-hidden="true">
+              <span class="fla-shutter-ring"></span>
+              <span class="fla-shutter-dot"></span>
+            </span>
+          </div>
+          <div class="fla-card-meta">
+            <span class="fla-icon-badge fla-badge-violet" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>
+            </span>
+            <span>
+              <span class="fla-card-title">Camera</span>
+              <span class="fla-card-sub">Snap a photo</span>
+            </span>
+          </div>
+        </label>
+
+        <label class="fla-card fla-card-photos">
+          <input type="file" id="add-gallery-input" accept="image/*" multiple hidden />
+          <div class="fla-fan-preview">
+            <img src="/public/assets/add/trousers.jpg" alt="Pink trousers laid flat" width="640" height="640" class="fla-fan-photo fla-fan-left" />
+            <img src="/public/assets/add/jacket.jpg" alt="A denim jacket laid flat" width="640" height="640" class="fla-fan-photo fla-fan-right" />
+            <img src="/public/assets/add/shirt.jpg" alt="A printed shirt laid flat" width="640" height="640" class="fla-fan-photo" />
+            <span class="fla-check-badge" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </span>
+          </div>
+          <div class="fla-card-meta">
+            <span class="fla-icon-badge fla-badge-ink" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg>
+            </span>
+            <span>
+              <span class="fla-card-title">Photos</span>
+              <span class="fla-card-sub">Choose a photo</span>
+            </span>
+          </div>
+        </label>
+      </div>
+
+      <button type="button" class="fla-sample" id="add-sample-btn">
+        <span class="fla-sample-thumb">
+          <img src="/public/assets/add/shirt.jpg" alt="A printed shirt laid flat" width="640" height="640" />
+          <svg viewBox="0 0 24 24" class="fla-sample-spark" aria-hidden="true"><path d="M12 0 C12.8 7.5 16.5 11.2 24 12 C16.5 12.8 12.8 16.5 12 24 C11.2 16.5 7.5 12.8 0 12 C7.5 11.2 11.2 7.5 12 0Z"/></svg>
+        </span>
+        <span>
+          <span class="fla-card-title">Try a sample shirt</span>
+          <span class="fla-card-sub">No photo yet? See how it works first.</span>
+        </span>
+        <span class="fla-icon-badge fla-badge-peach" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </span>
+      </button>
+
+      <div class="fla-how">
+        <p class="fla-how-label">How it works</p>
+        <ol class="fla-steps">
+          <li class="fla-step">
+            <div class="fla-step-art">
+              <img src="/public/assets/add/trousers.jpg" alt="" width="640" height="640" />
+            </div>
+            <p class="fla-step-cap"><span class="fla-step-num">1</span>Lay it flat</p>
+          </li>
+          <li class="fla-step">
+            <div class="fla-step-art">
+              <img src="/public/assets/add/shirt.jpg" alt="" width="640" height="640" />
+              <div class="fla-step-scan" aria-hidden="true">
+                <div class="fla-step-scan-glow"></div>
+                <div class="fla-step-scan-line"></div>
+              </div>
+            </div>
+            <p class="fla-step-cap"><span class="fla-step-num">2</span>FITLAB reads it</p>
+          </li>
+          <li class="fla-step">
+            <div class="fla-step-art">
+              <svg class="fla-step-rack-svg" viewBox="0 0 64 64" width="100%" height="100%" fill="none" aria-hidden="true">
+                <path d="M9 14 H55" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+                <path d="M12 14 V50 M52 14 V50" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.24"/>
+                <path d="M21 14 V18.5 Q21 20 22.2 20.8" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity="0.58"/>
+                <path d="M22 20.8 L15.5 25.5 V43 H28.5 V25.5 Z" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round" opacity="0.62"/>
+                <path d="M18.5 23.3 Q22 26 25.5 23.3" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.4"/>
+                <path d="M32 14 V18.2" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity="0.58"/>
+                <path d="M32 18.2 L25.2 23.2 L23.5 27.5 L26 28.4 L26.9 26.8 V46 H37.1 V26.8 L38 28.4 L40.5 27.5 L38.8 23.2 Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" opacity="0.78"/>
+                <path d="M32 21.5 V46" stroke="currentColor" stroke-width="0.9" opacity="0.3"/>
+                <path d="M43 14 V18.5" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity="0.58"/>
+                <path d="M43 18.5 L38 22.4 L39.2 44.5 H46.8 L48 22.4 Z" fill="currentColor" fill-opacity="0.07" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" opacity="0.52"/>
+              </svg>
+            </div>
+            <p class="fla-step-cap"><span class="fla-step-num">3</span>In your closet</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================================================================
+       DRAGGABLE FLOATING POCKET AI ANALYSER (Home tab only, runs in BG)
+       ================================================================ -->
+  <aside class="ai-pocket" id="ai-pocket" hidden aria-live="polite" aria-label="AI Analyzer">
+    <div class="pocket-topbar" id="pocket-drag-handle">
+      <span class="pocket-queue-badge" id="pocket-queue-badge" hidden>1/1</span>
+      <span class="pocket-grip" aria-hidden="true"></span>
+      <button type="button" class="pocket-close-btn" id="pocket-close-btn" aria-label="Hide analyzer">×</button>
+    </div>
+    <div id="fitlab-analyzer"></div>
+  </aside>
+
+  <!-- ================================================================
+       TOP IN-APP COMPLETION NOTIFICATION BANNER (All tabs!)
+       ================================================================ -->
+  <div class="ai-done-banner liquid-glass" id="ai-done-banner" role="status" aria-live="polite" hidden>
+    <div class="done-thumb-wrap"><img id="done-banner-img" src="" alt="" /></div>
+    <div class="done-banner-copy">
+      <strong id="done-banner-title">Added to Tops</strong>
+      <span id="done-banner-sub"><i class="done-dot" id="done-banner-dot"></i><em id="done-banner-meta">Warm Gray · Shirt</em></span>
+    </div>
+    <button type="button" class="done-view-btn" id="done-banner-view">View</button>
+    <button type="button" class="done-close-btn" id="done-banner-close" aria-label="Dismiss">×</button>
+  </div>
+
+  <!-- ================================================================
+       SHEET / MODAL 2: SCORE BREAKDOWN / AI PROMPT / PALETTES / DAY / ITEM
+       ================================================================ -->
+  <div class="modal-backdrop" id="info-modal" hidden>
+    <div class="sheet-glass liquid-glass" role="dialog" aria-modal="true" id="info-modal-card">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="info-modal-title">Sheet</h2>
+        <button type="button" class="glass-circle sm" id="info-modal-close" aria-label="Close">×</button>
+      </div>
+      <div id="info-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       SHEET / MODAL 3: AI FACE & FULL-BODY SCANNER
+       ================================================================ -->
+  <div class="modal-backdrop" id="scan-modal" hidden>
+    <div class="sheet-glass liquid-glass" role="dialog" aria-modal="true" aria-labelledby="scan-modal-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="scan-modal-title">Face &amp; Body Scan</h2>
+        <button type="button" class="glass-circle sm" id="scan-modal-close" aria-label="Close">×</button>
+      </div>
+
+      <div class="scan-mode-tabs">
+        <button type="button" class="fchip active" id="scan-tab-face" data-scan-mode="face">Face Portrait</button>
+        <button type="button" class="fchip" id="scan-tab-body" data-scan-mode="body">Full-Body Scan</button>
+      </div>
+
+      <div class="scan-height-row" id="scan-height-row">
+        <label for="scan-height-slider"><span>Your Height (for accurate cm/kg estimate)</span><strong id="scan-height-val">170 cm</strong></label>
+        <input type="range" id="scan-height-slider" min="140" max="210" value="170" />
+      </div>
+
+      <div class="scan-stage checkerboard" id="scan-stage">
+        <div class="bg-drop-prompt" id="scan-prompt">
+          <div class="drop-icon" id="scan-prompt-icon">◎</div>
+          <strong id="scan-prompt-title">Take or upload a clear front-facing face photo</strong>
+          <small id="scan-prompt-hint">Private &amp; instant — stays right on your device.</small>
+          <div class="scan-upload-row">
+            <label class="btn-primary-pill sm-pill" style="cursor:pointer">
+              Take Photo
+              <input type="file" id="scan-camera-input" accept="image/*" capture="user" hidden />
+            </label>
+            <label class="btn-glass-pill" style="cursor:pointer">
+              Upload Photo
+              <input type="file" id="scan-file-input" accept="image/*" hidden />
+            </label>
+          </div>
+          <button type="button" class="fchip accent-chip" id="scan-sample-btn" style="margin-top:6px">Try Demo Scan</button>
+        </div>
+
+        <img id="scan-preview-img" class="scan-preview-img" alt="Scan preview" hidden />
+        <div class="scan-laser" id="scan-laser" hidden></div>
+
+        <div class="bg-progress-wrap" id="scan-progress-wrap" hidden>
+          <span class="bg-status-text" id="scan-status-text">Analyzing…</span>
+          <div class="bg-progress-track"><div class="bg-progress-fill" id="scan-progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="scan-results-card" id="scan-results-card" hidden>
+        <div class="scan-parts-row" id="scan-parts-row"></div>
+        <div class="persona-metrics" id="scan-metrics-grid"></div>
+        <p class="muted-sm" id="scan-engine-note" style="margin-top:6px"></p>
+      </div>
+
+      <div class="form-actions" style="margin-top:10px">
+        <button type="button" class="btn-primary-pill" id="scan-apply-btn" style="flex:1" disabled>Update Lab Mannequin</button>
+        <label class="btn-glass-pill" id="scan-retake-btn" style="cursor:pointer" hidden>
+          Rescan
+          <input type="file" id="scan-retake-input" accept="image/*" hidden />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Closet Quick Tray inside Lab -->
+  <div class="tray-backdrop" id="lab-tray" hidden>
+    <div class="tray-glass liquid-glass">
+      <div class="sheet-head" style="margin-bottom:10px">
+        <strong>Tap to add or remove from Lab</strong>
+        <button type="button" class="glass-circle sm" id="lab-tray-close" aria-label="Close tray">×</button>
+      </div>
+      <div class="tray-strip" id="lab-tray-strip"></div>
+    </div>
+  </div>
+
+  <div class="toast liquid-glass" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/src/scripts/app.js?v=31"></script>
+</body>
+</html>
